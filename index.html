@@ -1,0 +1,81 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>即時匯率轉換器</title>
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .card { background: white; padding: 2rem; border-radius: 1rem; box-shadow: 0 10px 25px rgba(0,0,0,0.05); width: 100%; max-width: 400px; }
+        h2 { text-align: center; color: var(--primary); margin-top: 0; }
+        .group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.9rem; color: #64748b; }
+        input, select { width: 100%; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; font-size: 1rem; box-sizing: border-box; }
+        .flex-row { display: flex; align-items: flex-end; gap: 0.5rem; }
+        .swap-btn { background: #f1f5f9; border: none; cursor: pointer; padding: 0.75rem; border-radius: 0.5rem; height: 46px; transition: 0.2s; }
+        .swap-btn:hover { background: #e2e8f0; }
+        .main-btn { width: 100%; padding: 1rem; background: var(--primary); color: white; border: none; border-radius: 0.5rem; font-size: 1.1rem; font-weight: 600; cursor: pointer; margin-top: 1rem; }
+        .main-btn:hover { opacity: 0.9; }
+        .result { margin-top: 1.5rem; text-align: center; font-size: 1.5rem; font-weight: 700; color: var(--primary); min-height: 2rem; }
+        .info { text-align: center; font-size: 0.8rem; color: #94a3b8; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>匯率轉換器</h2>
+        <div class="group">
+            <label>金額</label>
+            <input type="number" id="amount" value="1000" min="0">
+        </div>
+        <div class="flex-row">
+            <div style="flex:1">
+                <label>從</label>
+                <select id="from"></select>
+            </div>
+            <button class="swap-btn" id="swap">⇄</button>
+            <div style="flex:1">
+                <label>至</label>
+                <select id="to"></select>
+            </div>
+        </div>
+        <button class="main-btn" id="go">立即轉換</button>
+        <div class="result" id="res"></div>
+        <div class="info" id="info"></div>
+    </div>
+
+
+    <script>
+        const codes = [['USD','美金'],['TWD','台幣'],['JPY','日圓'],['EUR','歐元'],['CNY','人民幣'],['HKD','港幣'],['KRW','韓元']];
+        const fromS = document.getElementById('from'), toS = document.getElementById('to');
+        codes.forEach(([c, n]) => {
+            fromS.add(new Option(`${c} - ${n}`, c));
+            toS.add(new Option(`${c} - ${n}`, c));
+        });
+        fromS.value = 'USD'; toS.value = 'TWD';
+
+
+        async function convert() {
+            const amt = document.getElementById('amount').value;
+            const f = fromS.value, t = toS.value;
+            if(!amt) return;
+            document.getElementById('res').innerText = '讀取中...';
+            try {
+                const r = await fetch(`https://open.er-api.com/v6/latest/${f}`);
+                const d = await r.json();
+                const rate = d.rates[t];
+                document.getElementById('res').innerText = `${(amt * rate).toLocaleString(undefined, {minimumFractionDigits: 2})} ${t}`;
+                document.getElementById('info').innerText = `目前匯率：1 ${f} = ${rate.toFixed(4)} ${t}`;
+            } catch (e) { document.getElementById('res').innerText = '錯誤'; }
+        }
+
+
+        document.getElementById('go').onclick = convert;
+        document.getElementById('swap').onclick = () => {
+            [fromS.value, toS.value] = [toS.value, fromS.value];
+            convert();
+        };
+        convert();
+    </script>
+</body>
+</html>
